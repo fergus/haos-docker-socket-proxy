@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.11
+
+- Fix: 1.4.10 could not be installed or updated, because Alpine replaced
+  HAProxy 3.4.9-r0 with 3.4.10-r0 (#25). HAProxy is now pinned to the 3.4
+  branch rather than an exact package, so an Alpine patch update no longer
+  breaks installs. Tested with 3.4.10-r0.
+
 ## 1.4.10
 
 - Bump HAProxy from 3.4.8-r0 to 3.4.9-r0 (Alpine 3.24 package update)

@@ -13,7 +13,7 @@ The add-on is based on the [LinuxServer docker-socket-proxy](https://github.com/
 - **Repository URL:** https://github.com/fergus/haos-docker-socket-proxy
 - **Add-on slug:** `socket-proxy`
 - **License:** GPL-3.0-or-later
-- **Current version:** 1.4.10
+- **Current version:** 1.4.11
 - **Supported architectures:** `amd64`, `aarch64`
 
 ---
@@ -23,7 +23,7 @@ The add-on is based on the [LinuxServer docker-socket-proxy](https://github.com/
 | Layer | Technology |
 |-------|------------|
 | Base image | `ghcr.io/home-assistant/{amd64,aarch64}-base:3.24` (Alpine Linux) |
-| Proxy | HAProxy 3.4.9-r0 (pinned Alpine package) |
+| Proxy | HAProxy 3.4 branch, patch floats (tested: 3.4.10-r0) |
 | Service supervision | s6-overlay (provided by HA base image) |
 | Shell helpers | `bashio` (Home Assistant bash helper library) |
 | Config / metadata | YAML (`config.yaml`, `build.yaml`, `translations/en.yaml`) |
@@ -136,7 +136,7 @@ Every source file **must** begin with the project banner and SPDX identifier:
 
 ### Dockerfile
 
-- Pin package versions exactly: `apk add --no-cache haproxy=3.4.9-r0`.
+- Pin HAProxy to its branch, not an exact package: `apk add --no-cache haproxy~=3.4`. Alpine keeps only the newest patch, so an exact `-rN` pin breaks every shipped version as soon as Alpine moves on (issue #25). The `# HAProxy tested:` comment above that line records the patch CI last built; the weekly update job bumps it and releases, which rebuilds existing installs with the new patch.
 - `BUILD_FROM` is passed as a build arg (set by the Home Assistant builder or CI).
 
 ---
@@ -156,7 +156,7 @@ The test suite (`tests/test_addon.sh`) is a single bash script with no external 
    - Every `bool` schema option is referenced in the `run` script (prevents stale toggles).
    - Architectures in `config.yaml` match architectures in `build.yaml`.
    - Version follows strict semver (`X.Y.Z`).
-7. **Documentation sync:** `ADDON_VERSION` in `run` and the newest `CHANGELOG.md` section must equal `config.yaml`'s version, every option must appear in `DOCS.md`, and AGENTS.md's current version and HAProxy pin must match `config.yaml` and the Dockerfile. A version bump or dependency update therefore has to touch AGENTS.md too.
+7. **Documentation sync:** `ADDON_VERSION` in `run` and the newest `CHANGELOG.md` section must equal `config.yaml`'s version, every option must appear in `DOCS.md`, AGENTS.md's current version and HAProxy tested version must match `config.yaml` and the Dockerfile, and the Dockerfile must install HAProxy by branch (`haproxy~=X.Y`, never an exact `haproxy=` pin) with the tested version inside that branch. A version bump or dependency update therefore has to touch AGENTS.md too.
 8. **CIDR validation:** Unit-tests the `is_valid_cidr` function extracted from the `run` script against valid and invalid IPv4/IPv6 addresses and CIDRs.
 9. **Template rendering:** Renders `haproxy.cfg` with sed substitutions and asserts presence/absence of ACL lines for empty vs. non-empty allowlists.
 10. **Docker build:** Builds the image locally as `socket-proxy-test`.
@@ -214,7 +214,7 @@ Then prepend a new section to `socket-proxy/CHANGELOG.md`.
 
 All runtime and tooling dependencies are pinned:
 
-- HAProxy package version in `Dockerfile`
+- HAProxy branch and tested patch in `Dockerfile`
 - Base image tags in `build.yaml` (per architecture)
 - Upstream LinuxServer reference in `build.yaml` comment and `run` script's `UPSTREAM_PIN`
 - pre-commit hook revisions in `.pre-commit-config.yaml`

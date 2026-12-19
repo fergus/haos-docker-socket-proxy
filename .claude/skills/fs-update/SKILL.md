@@ -64,9 +64,12 @@ docker manifest inspect ghcr.io/home-assistant/amd64-base:<CURRENT_MINOR_PLUS_1>
 
 **2b. HAProxy version**
 
-Current pin (extract with):
+The Dockerfile installs a branch (`haproxy~=3.4`) and records the patch CI last built in a `# HAProxy tested:` comment. Exact `haproxy=` pins are not used: Alpine removes the old package when it ships a new one, which broke installs (issue #25).
+
+Current tested version and branch (extract with):
 ```bash
-grep -oP 'haproxy=\K[0-9.r-]+' socket-proxy/Dockerfile
+grep -oP '# HAProxy tested: \K[0-9.r-]+' socket-proxy/Dockerfile
+grep -oP 'haproxy~=\K[0-9.]+' socket-proxy/Dockerfile
 ```
 
 Latest in the current base image:
@@ -145,8 +148,8 @@ grep -rn 'base:[0-9]' --include='*.yaml' --include='*.sh' --include='*.md' Makef
 ```
 
 #### HAProxy update
-- `socket-proxy/Dockerfile` — the `apk add --no-cache haproxy=` line
-- `AGENTS.md` — HAProxy version in the Technology Stack table and the Dockerfile example pin
+- `socket-proxy/Dockerfile` — the `# HAProxy tested:` comment; also the `haproxy~=` branch if the new version is on a different branch
+- `AGENTS.md` — tested version and branch in the Technology Stack table; the `haproxy~=` example if the branch moved
 
 #### Upstream LinuxServer update
 - `socket-proxy/build.yaml` — line 1 comment
