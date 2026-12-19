@@ -393,18 +393,31 @@ config = yaml.safe_load(open('${ADDON_DIR}/config.yaml'))
 agents = open('${REPO_ROOT}/AGENTS.md').read()
 dockerfile = open('${ADDON_DIR}/Dockerfile').read()
 version = str(config['version'])
-haproxy = re.search(r'haproxy=(\S+)', dockerfile).group(1)
 problems = []
+# Exact pins broke installs whenever Alpine replaced the package (issue #25).
+branch = re.search(r'apk add [^\n]*\bhaproxy~=(\d+\.\d+)\s', dockerfile + '\n')
+tested = re.search(r'# HAProxy tested: (\d+\.\d+\.\d+-r\d+)', dockerfile)
+haproxy = tested.group(1) if tested else '<missing>'
+if re.search(r'\bhaproxy=', dockerfile):
+    problems.append('Dockerfile pins an exact haproxy= version; use haproxy~=X.Y')
+if not branch:
+    problems.append('Dockerfile does not install haproxy~=X.Y')
+if not tested:
+    problems.append('Dockerfile has no \"# HAProxy tested: X.Y.Z-rN\" line')
+if branch and tested and not haproxy.startswith(branch.group(1) + '.'):
+    problems.append('HAProxy tested ' + haproxy + ' is outside branch ' + branch.group(1))
 m = re.search(r'\*\*Current version:\*\* (\S+)', agents)
 if not m or m.group(1) != version:
     problems.append('AGENTS.md current version is ' + (m.group(1) if m else '<missing>') + ', expected ' + version)
-for m in re.finditer(r'haproxy[ =]\D*?(\d+\.\d+\.\d+-r\d+)', agents, re.I):
+if 'tested: ' + haproxy not in agents:
+    problems.append('AGENTS.md does not state HAProxy tested: ' + haproxy)
+for m in re.finditer(r'(?:haproxy[ =]\D*?|tested: )(\d+\.\d+\.\d+-r\d+)', agents, re.I):
     if m.group(1) != haproxy:
-        problems.append('AGENTS.md mentions HAProxy ' + m.group(1) + ', Dockerfile pins ' + haproxy)
+        problems.append('AGENTS.md mentions HAProxy ' + m.group(1) + ', Dockerfile tested ' + haproxy)
 print('; '.join(dict.fromkeys(problems)))
 ")
     if [[ -z "${agents_drift}" ]]; then
-        pass "AGENTS.md version and HAProxy pin match config.yaml and Dockerfile"
+        pass "AGENTS.md version and HAProxy tested version match config.yaml and Dockerfile"
     else
         fail "${agents_drift}"
     fi

@@ -94,7 +94,11 @@ write_changelog() {
 # ---------------------------------------------------------------------------
 
 BASE_IMAGE_TAG=$(grep_extract socket-proxy/build.yaml 'amd64-base:\K[0-9.]+' 'unknown')
-HAPROXY_PIN=$(grep_extract socket-proxy/Dockerfile 'haproxy=\K[0-9.r-]+' 'unknown')
+# The Dockerfile installs a branch (haproxy~=X.Y) and records the patch last
+# tested in a comment. A new patch bumps the comment and ships a release, so
+# existing installs rebuild with it; a new branch also moves haproxy~=.
+HAPROXY_BRANCH=$(grep_extract socket-proxy/Dockerfile 'haproxy~=\K[0-9]+\.[0-9]+' 'unknown')
+HAPROXY_PIN=$(grep_extract socket-proxy/Dockerfile '# HAProxy tested: \K[0-9.r-]+' 'unknown')
 UPSTREAM_PIN=$(grep_extract socket-proxy/rootfs/etc/services.d/socket-proxy/run 'UPSTREAM_PIN="linuxserver/docker-socket-proxy:\K[^"]+' 'unknown')
 ADDON_VERSION=$(grep_extract socket-proxy/config.yaml '^version: \K[0-9.]+' 'unknown')
 
@@ -102,7 +106,7 @@ echo ""
 echo "Current pins:"
 echo "  Add-on version : ${ADDON_VERSION}"
 echo "  HA base image  : ${BASE_IMAGE_TAG}"
-echo "  HAProxy        : ${HAPROXY_PIN}"
+echo "  HAProxy        : ${HAPROXY_PIN} (branch ${HAPROXY_BRANCH})"
 echo "  Upstream LS    : ${UPSTREAM_PIN}"
 echo ""
 
@@ -188,11 +192,18 @@ fi
 # HAProxy
 if version_lt "$HAPROXY_PIN" "$HAPROXY_LATEST"; then
     info "Updating HAProxy: ${HAPROXY_PIN} → ${HAPROXY_LATEST}"
-    sed -i "s|haproxy=${HAPROXY_PIN}|haproxy=${HAPROXY_LATEST}|" socket-proxy/Dockerfile
-    # AGENTS.md states the pin in prose and in the apk example; the
-    # "Documentation sync" test fails if it is left behind.
-    sed -i "s|HAProxy ${HAPROXY_PIN}|HAProxy ${HAPROXY_LATEST}|g;
-            s|haproxy=${HAPROXY_PIN}|haproxy=${HAPROXY_LATEST}|g" AGENTS.md
+    _latest_ver="${HAPROXY_LATEST%-r*}"
+    HAPROXY_LATEST_BRANCH="${_latest_ver%.*}"
+    sed -i "s|# HAProxy tested: ${HAPROXY_PIN}|# HAProxy tested: ${HAPROXY_LATEST}|" socket-proxy/Dockerfile
+    # AGENTS.md states the tested version and the branch; the
+    # "Documentation sync" test fails if either is left behind.
+    sed -i "s|tested: ${HAPROXY_PIN}|tested: ${HAPROXY_LATEST}|g" AGENTS.md
+    if [[ "$HAPROXY_LATEST_BRANCH" != "$HAPROXY_BRANCH" ]]; then
+        info "Moving HAProxy branch: ${HAPROXY_BRANCH} → ${HAPROXY_LATEST_BRANCH}"
+        sed -i "s|haproxy~=${HAPROXY_BRANCH}|haproxy~=${HAPROXY_LATEST_BRANCH}|" socket-proxy/Dockerfile
+        sed -i "s|haproxy~=${HAPROXY_BRANCH}|haproxy~=${HAPROXY_LATEST_BRANCH}|g;
+                s|HAProxy ${HAPROXY_BRANCH} branch|HAProxy ${HAPROXY_LATEST_BRANCH} branch|g" AGENTS.md
+    fi
     CHANGELOG_LINES+=("Bump HAProxy from ${HAPROXY_PIN} to ${HAPROXY_LATEST} (Alpine ${BASE_IMAGE_LATEST} package update)")
     CHANGED=1
 else

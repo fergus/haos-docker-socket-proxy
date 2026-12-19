@@ -54,7 +54,11 @@ version_lt() {
 info "Reading current dependency pins..."
 
 BASE_IMAGE_TAG=$(grep_extract socket-proxy/build.yaml 'amd64-base:\K[0-9.]+' 'unknown')
-HAPROXY_PIN=$(grep_extract socket-proxy/Dockerfile 'haproxy=\K[0-9.r-]+' 'unknown')
+# The Dockerfile installs a branch (haproxy~=X.Y) and records the patch last
+# tested in a comment. A new patch bumps the comment and ships a release, so
+# existing installs rebuild with it; a new branch also moves haproxy~=.
+HAPROXY_BRANCH=$(grep_extract socket-proxy/Dockerfile 'haproxy~=\K[0-9]+\.[0-9]+' 'unknown')
+HAPROXY_PIN=$(grep_extract socket-proxy/Dockerfile '# HAProxy tested: \K[0-9.r-]+' 'unknown')
 UPSTREAM_RUN=$(grep_extract socket-proxy/rootfs/etc/services.d/socket-proxy/run 'UPSTREAM_PIN="linuxserver/docker-socket-proxy:\K[^"]+' 'unknown')
 UPSTREAM_BUILD=$(grep_extract socket-proxy/build.yaml 'linuxserver/docker-socket-proxy:\K[^ ]+' 'unknown' | head -1)
 ADDON_VERSION=$(grep_extract socket-proxy/config.yaml '^version: \K[0-9.]+' 'unknown')
@@ -62,7 +66,7 @@ ADDON_VERSION=$(grep_extract socket-proxy/config.yaml '^version: \K[0-9.]+' 'unk
 echo ""
 echo -e "  Add-on version:     ${BOLD}${ADDON_VERSION}${NC}"
 echo -e "  HA base image:      ${BOLD}${BASE_IMAGE_TAG}${NC}"
-echo -e "  HAProxy pin:        ${BOLD}${HAPROXY_PIN}${NC}"
+echo -e "  HAProxy tested:     ${BOLD}${HAPROXY_PIN}${NC} (branch ${HAPROXY_BRANCH})"
 echo -e "  Upstream pin (run): ${BOLD}${UPSTREAM_RUN}${NC}"
 echo -e "  Upstream pin (build comment): ${BOLD}${UPSTREAM_BUILD}${NC}"
 echo ""
