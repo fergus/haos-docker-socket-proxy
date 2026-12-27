@@ -37,8 +37,8 @@ bashio::log.info "  +------------------------------------+"
 bashio::log.info ""
 
 # Version and config info
-ADDON_VERSION="1.4.11"
-UPSTREAM_PIN="linuxserver/docker-socket-proxy:3.4.9-r0-ls109"
+ADDON_VERSION="1.4.12"
+UPSTREAM_PIN="linuxserver/docker-socket-proxy:3.4.10-r0-ls110"
 bashio::log.info "Version:   ${ADDON_VERSION}"
 bashio::log.info "Upstream:  ${UPSTREAM_PIN}"
 

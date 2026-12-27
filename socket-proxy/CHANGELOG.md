@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.12
+
+- Bump upstream reference to linuxserver/docker-socket-proxy 3.4.10-r0-ls110
+
 ## 1.4.11
 
 - Fix: 1.4.10 could not be installed or updated, because Alpine replaced
